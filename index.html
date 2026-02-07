@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amish Maan - Ausbildung Guidance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0f0f0f; color: #fff; line-height: 1.6; }
+        .gradient-text { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .glass-card { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glow-btn { box-shadow: 0 0 20px rgba(102, 126, 234, 0.4); transition: all 0.3s ease; }
+        .glow-btn:hover { box-shadow: 0 0 30px rgba(102, 126, 234, 0.6); transform: translateY(-2px); }
+        .hidden { display: none !important; }
+        .admin-only { display: none; }
+        .admin-logged-in .admin-only { display: block; }
+        .admin-logged-in .public-only { display: none; }
+        .slot-available { background: rgba(16, 185, 129, 0.2); border-color: #10b981; cursor: pointer; }
+        .slot-booked { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; opacity: 0.5; cursor: not-allowed; }
+        .slot-selected { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important; border-color: transparent !important; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #10b981; color: white; padding: 16px 24px; border-radius: 12px; transform: translateX(400px); transition: transform 0.3s ease; z-index: 1000; }
+        .toast.show { transform: translateX(0); }
+        .login-modal { background: rgba(0,0,0,0.9); backdrop-filter: blur(10px); }
+        .admin-badge { position: fixed; top: 80px; right: 20px; background: #10b981; color: white; padding: 8px 16px; border-radius: 20px; font-size: 12px; z-index: 40; display: none; }
+        .admin-logged-in .admin-badge { display: flex; align-items: center; gap: 8px; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Toast -->
+    <div id="toast" class="toast"><i class="fas fa-check-circle mr-2"></i><span id="toast-message">Success!</span></div>
+
+    <!-- Admin Badge (shows when logged in) -->
+    <div class="admin-badge">
+        <i class="fas fa-shield-alt"></i> Admin Mode
+        <button onclick="logoutAdmin()" class="ml-2 text-xs bg-white/20 px-2 py-1 rounded hover:bg-white/30">Logout</button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 glass-card border-b border-white/10">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="text-xl font-bold gradient-text cursor-pointer" onclick="showPage('home')">Ausbildung Guide</div>
+            <div class="flex gap-3 items-center">
+                <!-- Admin Login Button (small icon) -->
+                <button onclick="showLoginModal()" class="p-2 text-gray-400 hover:text-white transition" title="Admin Login">
+                    <i class="fas fa-lock text-sm"></i>
+                </button>
+                <button onclick="showPage('reviews')" class="px-4 py-2 glass-card rounded-full text-sm hover:bg-white/10 transition">Reviews</button>
+                <button onclick="showPage('booking')" class="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full text-sm glow-btn">Book Now</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Admin Login Modal -->
+    <div id="login-modal" class="login-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="glass-card rounded-2xl p-8 max-w-md w-full">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-indigo-500/20 flex items-center justify-center">
+                    <i class="fas fa-lock text-2xl text-indigo-400"></i>
+                </div>
+                <h2 class="text-2xl font-bold">Admin Login</h2>
+                <p class="text-gray-400 text-sm mt-2">Only authorized personnel</p>
+            </div>
+            <form onsubmit="event.preventDefault(); loginAdmin();">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Username</label>
+                        <input type="text" id="admin-user" required class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 focus:border-indigo-500 text-white" placeholder="Enter username">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Password</label>
+                        <input type="password" id="admin-pass" required class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 focus:border-indigo-500 text-white" placeholder="Enter password">
+                    </div>
+                    <button type="submit" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl font-semibold glow-btn">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </button>
+                </div>
+            </form>
+            <button onclick="hideLoginModal()" class="w-full mt-4 py-3 text-gray-400 hover:text-white transition">Cancel</button>
+        </div>
+    </div>
+
+    <!-- HOME PAGE -->
+    <div id="page-home" class="page">
+        <!-- Hero -->
+        <section class="pt-32 pb-20 px-4">
+            <div class="max-w-2xl mx-auto text-center">
+                <div class="relative inline-block mb-8">
+                    <!-- PROFILE IMAGE - REPLACE URL BELOW -->
+                    <div class="w-48 h-48 rounded-full overflow-hidden border-4 border-indigo-500/30 mx-auto glow-btn">
+                        <img src="image01.jpg" 
+                             alt="Amish Maan" 
+                             class="w-full h-full object-cover"
+                             id="profile-image">
+                    </div>
+                    <div class="absolute bottom-2 right-2 w-6 h-6 bg-green-500 rounded-full border-4 border-black animate-pulse"></div>
+                </div>
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">Amish Maan</h1>
+                <p class="text-xl text-gray-400 mb-8">German Ausbildung Guidance - Book Your Consultation</p>
+                
+                <button onclick="showPage('booking')" class="px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full font-semibold glow-btn text-lg">
+                    <i class="fas fa-calendar-check mr-2"></i>Schedule Meeting
+                </button>
+
+                <div class="flex justify-center gap-6 text-2xl mt-8">
+                    <a href="https://wa.me/+4915224707771" target="_blank" class="text-gray-400 hover:text-green-400 transition"><i class="fab fa-whatsapp"></i></a>
+                    <a href="https://www.instagram.com/german_language_schule" target="_blank" class="text-gray-400 hover:text-pink-500 transition"><i class="fab fa-instagram"></i></a>
+                    <a href="http://www.youtube.com/@amish_maan001" target="_blank" class="text-gray-400 hover:text-red-500 transition"><i class="fab fa-youtube"></i></a>
+                    <a href="https://www.tiktok.com/@maan_00015" target="_blank" class="text-gray-400 hover:text-white transition"><i class="fab fa-tiktok"></i></a>
+                </div>
+            </div>
+        </section>
+
+        <!-- How it works -->
+        <section class="py-20 px-4 bg-black/20">
+            <div class="max-w-2xl mx-auto">
+                <h2 class="text-3xl font-bold mb-8 text-center gradient-text">How it works?</h2>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="glass-card rounded-2xl p-6 text-center">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-indigo-500/20 flex items-center justify-center text-2xl"><i class="fas fa-money-bill-wave text-indigo-400"></i></div>
+                        <h3 class="font-semibold mb-2">1. Pay First</h3>
+                        <p class="text-sm text-gray-400">Pay via Meezan Bank, JazzCash or EasyPaisa</p>
+                    </div>
+                    <div class="glass-card rounded-2xl p-6 text-center">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-purple-500/20 flex items-center justify-center text-2xl"><i class="fas fa-whatsapp text-purple-400"></i></div>
+                        <h3 class="font-semibold mb-2">2. Send Proof</h3>
+                        <p class="text-sm text-gray-400">WhatsApp payment screenshot</p>
+                    </div>
+                    <div class="glass-card rounded-2xl p-6 text-center">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center text-2xl"><i class="fas fa-video text-green-400"></i></div>
+                        <h3 class="font-semibold mb-2">3. Get Meeting</h3>
+                        <p class="text-sm text-gray-400">Receive Zoom link after verification</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- BOOKING PAGE -->
+    <div id="page-booking" class="page hidden pt-24 pb-20 px-4">
+        <div class="max-w-2xl mx-auto">
+            <h2 class="text-3xl font-bold mb-8 text-center gradient-text">Book Your Session</h2>
+            
+            <!-- Pricing -->
+            <div class="grid sm:grid-cols-2 gap-6 mb-8">
+                <div class="glass-card rounded-2xl p-8 text-center border-2 border-transparent hover:border-indigo-500/50 transition cursor-pointer" onclick="selectPlan('5')">
+                    <div class="text-4xl font-bold mb-2">€5</div>
+                    <div class="text-gray-400 mb-4">20 minutes</div>
+                    <ul class="text-left text-sm text-gray-400 space-y-2 mb-6">
+                        <li><i class="fas fa-check text-green-400 mr-2"></i>Quick overview</li>
+                        <li><i class="fas fa-check text-green-400 mr-2"></i>Basic questions</li>
+                    </ul>
+                    <button class="w-full py-3 rounded-xl bg-white/5 hover:bg-white/10 transition font-medium">Select</button>
+                </div>
+                <div class="glass-card rounded-2xl p-8 text-center border-2 border-indigo-500 relative overflow-hidden" onclick="selectPlan('6')">
+                    <div class="absolute top-0 right-0 bg-indigo-500 text-xs px-3 py-1 rounded-bl-lg">Popular</div>
+                    <div class="text-4xl font-bold mb-2">€6</div>
+                    <div class="text-gray-400 mb-4">30 minutes</div>
+                    <ul class="text-left text-sm text-gray-400 space-y-2 mb-6">
+                        <li><i class="fas fa-check text-green-400 mr-2"></i>Detailed discussion</li>
+                        <li><i class="fas fa-check text-green-400 mr-2"></i>Document review</li>
+                    </ul>
+                    <button class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 font-medium glow-btn">Select</button>
+                </div>
+            </div>
+
+            <!-- Selected Plan -->
+            <div id="selected-plan-display" class="glass-card rounded-2xl p-6 mb-6 text-center hidden">
+                <p class="text-gray-400">Selected Plan</p>
+                <div class="text-3xl font-bold gradient-text" id="plan-text">€6 - 30 minutes</div>
+            </div>
+
+            <!-- Step 1: Payment -->
+            <div id="booking-step-1" class="glass-card rounded-2xl p-6 mb-6 hidden">
+                <h3 class="text-xl font-bold mb-4">Step 1: Payment</h3>
+                
+                <div class="space-y-4 mb-6">
+                    <div class="payment-option bank-card p-4 rounded-xl border-2 cursor-pointer" onclick="selectPaymentMethod('meezan')">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-lg bg-green-600 flex items-center justify-center"><i class="fas fa-university text-white"></i></div>
+                            <div class="flex-1">
+                                <h4 class="font-bold">Meezan Bank</h4>
+                                <p class="text-xs text-gray-400">Muhammad Amish Hunzla</p>
+                                <p class="text-xs text-gray-400">64010111612736</p>
+                            </div>
+                            <i class="fas fa-chevron-right text-gray-400"></i>
+                        </div>
+                    </div>
+                    <div class="payment-option glass-card p-4 rounded-xl border-2 border-white/10 cursor-pointer" onclick="selectPaymentMethod('jazzcash')">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-lg bg-red-600 flex items-center justify-center"><i class="fas fa-mobile-alt text-white"></i></div>
+                            <div class="flex-1">
+                                <h4 class="font-bold">JazzCash</h4>
+                                <p class="text-xs text-gray-400">Muhammad Amish Hunzla</p>
+                                <p class="text-xs text-gray-400">03286538976</p>
+                            </div>
+                            <i class="fas fa-chevron-right text-gray-400"></i>
+                        </div>
+                    </div>
+                    
+                </div>
+
+                <div class="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-4">
+                    <p class="text-sm text-yellow-200"><i class="fas fa-info-circle mr-2"></i>Send payment screenshot to WhatsApp after transfer</p>
+                </div>
+
+                <a href="https://wa.me/+4915224707771?text=Hi, I paid for consultation. Here is screenshot." target="_blank" class="block w-full py-3 bg-green-600 rounded-xl text-center font-semibold mb-3">
+                    <i class="fab fa-whatsapp mr-2"></i>Send Screenshot
+                </a>
+                <button onclick="showStep(2)" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl font-semibold">
+                    I Have Paid - Continue
+                </button>
+            </div>
+
+            <!-- Step 2: Details -->
+            <div id="booking-step-2" class="glass-card rounded-2xl p-6 mb-6 hidden">
+                <h3 class="text-xl font-bold mb-4">Step 2: Your Details</h3>
+                <form onsubmit="event.preventDefault(); showStep(3);">
+                    <div class="space-y-4">
+                        <input type="text" id="inp-name" required placeholder="Full Name" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white">
+                        <input type="email" id="inp-email" required placeholder="Email" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white">
+                        <input type="tel" id="inp-phone" required placeholder="WhatsApp Number" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white">
+                        <input type="text" id="inp-txn" required placeholder="Transaction ID" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white">
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl font-semibold">
+                            Continue <i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Step 3: Select Time -->
+            <div id="booking-step-3" class="glass-card rounded-2xl p-6 mb-6 hidden">
+                <h3 class="text-xl font-bold mb-4">Step 3: Select Time</h3>
+                <p class="text-gray-400 text-sm mb-4">Available slots for today:</p>
+                
+                <div id="slots-container" class="grid grid-cols-3 gap-3 mb-6">
+                    <!-- Slots loaded here -->
+                </div>
+
+                <div id="no-slots" class="hidden text-center py-8">
+                    <i class="fas fa-calendar-times text-4xl text-gray-600 mb-3"></i>
+                    <p class="text-gray-400">No slots available today.<br>Please check tomorrow or contact via WhatsApp.</p>
+                    <a href="https://wa.me/+4915224707771" target="_blank" class="inline-block mt-4 px-6 py-3 bg-green-600 rounded-xl">
+                        <i class="fab fa-whatsapp mr-2"></i>Contact on WhatsApp
+                    </a>
+                </div>
+
+                <button onclick="submitBooking()" id="btn-final-submit" class="w-full py-3 bg-gradient-to-r from-green-600 to-emerald-600 rounded-xl font-semibold hidden">
+                    <i class="fas fa-check-circle mr-2"></i>Confirm Booking
+                </button>
+            </div>
+
+            <!-- Success -->
+            <div id="booking-success" class="glass-card rounded-2xl p-8 text-center hidden">
+                <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center">
+                    <i class="fas fa-check text-3xl text-green-400"></i>
+                </div>
+                <h3 class="text-2xl font-bold mb-2">Request Sent!</h3>
+                <p class="text-gray-400 mb-6">We'll verify payment and confirm via WhatsApp within 2 hours.</p>
+                <div class="bg-white/5 rounded-xl p-4 text-sm space-y-2 mb-6">
+                    <div class="flex justify-between"><span class="text-gray-400">Plan:</span><span id="success-plan">-</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">Time:</span><span class="text-indigo-400" id="success-slot">-</span></div>
+                </div>
+                <a href="https://wa.me/+4915224707771" target="_blank" class="inline-block px-6 py-3 bg-green-600 rounded-xl">
+                    <i class="fab fa-whatsapp mr-2"></i>Open WhatsApp
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- REVIEWS PAGE -->
+    <div id="page-reviews" class="page hidden pt-24 pb-20 px-4">
+        <div class="max-w-2xl mx-auto">
+            <h2 class="text-3xl font-bold mb-8 text-center gradient-text">Customer Reviews</h2>
+            <div class="text-center mb-8">
+                <button onclick="openReviewModal()" class="px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full font-semibold glow-btn">
+                    <i class="fas fa-star mr-2"></i>Write Review
+                </button>
+            </div>
+            <div id="reviews-list" class="space-y-4">
+                <!-- Reviews loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD (Only visible when logged in) -->
+    <div id="page-admin" class="page hidden pt-24 pb-20 px-4 admin-only">
+        <div class="max-w-4xl mx-auto">
+            <h2 class="text-3xl font-bold mb-8 text-center gradient-text">Admin Dashboard</h2>
+            
+            <!-- Set Today's Slots -->
+            <div class="glass-card rounded-2xl p-6 mb-6">
+                <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-clock text-indigo-400"></i>
+                    Set Today's Available Slots
+                </h3>
+                <p class="text-gray-400 text-sm mb-4">Select times when you are free today:</p>
+                
+                <div class="grid grid-cols-4 sm:grid-cols-6 gap-2 mb-4" id="admin-slot-grid">
+                    <!-- Generated by JS -->
+                </div>
+
+                <div class="flex gap-2 mb-4">
+                    <button onclick="adminSelectAll()" class="px-4 py-2 bg-indigo-600 rounded-lg text-sm">Select All</button>
+                    <button onclick="adminClearAll()" class="px-4 py-2 bg-gray-600 rounded-lg text-sm">Clear All</button>
+                </div>
+
+                <button onclick="saveAdminSlots()" class="w-full py-3 bg-green-600 rounded-xl font-semibold glow-btn">
+                    <i class="fas fa-save mr-2"></i>Save Today's Slots
+                </button>
+            </div>
+
+            <!-- Today's Bookings -->
+            <div class="glass-card rounded-2xl p-6 mb-6">
+                <h3 class="text-xl font-bold mb-4">Today's Bookings</h3>
+                <div id="admin-bookings-list" class="space-y-3">
+                    <p class="text-gray-400 text-center py-4">No bookings yet</p>
+                </div>
+            </div>
+
+            <!-- All Data -->
+            <div class="glass-card rounded-2xl p-6">
+                <h3 class="text-xl font-bold mb-4">All Data</h3>
+                <div class="flex gap-3">
+                    <button onclick="exportAllData()" class="flex-1 py-3 bg-blue-600 rounded-xl">
+                        <i class="fas fa-download mr-2"></i>Export
+                    </button>
+                    <button onclick="clearAllData()" class="flex-1 py-3 bg-red-600 rounded-xl">
+                        <i class="fas fa-trash mr-2"></i>Clear All
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review Modal -->
+    <div id="review-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+        <div class="glass-card rounded-2xl p-6 max-w-md w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Write Review</h3>
+                <button onclick="closeReviewModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); submitReview();">
+                <input type="text" id="rev-name" required placeholder="Your name" class="w-full mb-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white">
+                <textarea id="rev-text" required rows="3" placeholder="Your experience..." class="w-full mb-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white"></textarea>
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl font-semibold">Submit</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="py-8 px-4 border-t border-white/10 text-center text-sm text-gray-500">
+        <p>&copy; 2024 Amish Maan. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // CONFIGURATION
+        const ADMIN_CREDENTIALS = {
+            username: 'amish',
+            password: 'maan2024'  // Change this to your secure password
+        };
+
+        // STATE
+        let currentPlan = null;
+        let selectedSlot = null;
+        let isAdminLoggedIn = false;
+
+        // TIME SLOTS (24-hour format)
+        const ALL_TIME_SLOTS = [
+            '09:00', '10:00', '11:00', '12:00', 
+            '13:00', '14:00', '15:00', '16:00', 
+            '17:00', '18:00', '19:00', '20:00'
+        ];
+
+        // INIT
+        document.addEventListener('DOMContentLoaded', () => {
+            showPage('home');
+            loadReviews();
+            checkAdminSession();
+        });
+
+        // NAVIGATION
+        function showPage(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+            document.getElementById('page-' + page).classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        // TOAST
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        // ADMIN LOGIN
+        function showLoginModal() {
+            document.getElementById('login-modal').classList.remove('hidden');
+            document.getElementById('login-modal').classList.add('flex');
+        }
+
+        function hideLoginModal() {
+            document.getElementById('login-modal').classList.add('hidden');
+            document.getElementById('login-modal').classList.remove('flex');
+        }
+
+        function loginAdmin() {
+            const user = document.getElementById('admin-user').value;
+            const pass = document.getElementById('admin-pass').value;
+
+            if (user === ADMIN_CREDENTIALS.username && pass === ADMIN_CREDENTIALS.password) {
+                isAdminLoggedIn = true;
+                document.body.classList.add('admin-logged-in');
+                localStorage.setItem('amish_admin_session', 'true');
+                hideLoginModal();
+                showPage('admin');
+                initAdminPanel();
+                showToast('Welcome Admin!');
+            } else {
+                alert('Invalid credentials!');
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            document.body.classList.remove('admin-logged-in');
+            localStorage.removeItem('amish_admin_session');
+            showPage('home');
+            showToast('Logged out');
+        }
+
+        function checkAdminSession() {
+            if (localStorage.getItem('amish_admin_session') === 'true') {
+                isAdminLoggedIn = true;
+                document.body.classList.add('admin-logged-in');
+            }
+        }
+
+        // BOOKING FUNCTIONS
+        function selectPlan(amount) {
+            currentPlan = amount;
+            document.getElementById('selected-plan-display').classList.remove('hidden');
+            document.getElementById('plan-text').textContent = '€' + amount + ' - ' + (amount === '5' ? '20 minutes' : '30 minutes');
+            document.getElementById('booking-step-1').classList.remove('hidden');
+        }
+
+        function selectPaymentMethod(method) {
+            document.querySelectorAll('.payment-option').forEach(el => {
+                el.classList.remove('border-indigo-500', 'bg-indigo-500/10');
+                el.classList.add('border-white/10');
+            });
+            event.currentTarget.classList.remove('border-white/10');
+            event.currentTarget.classList.add('border-indigo-500', 'bg-indigo-500/10');
+        }
+
+        function showStep(step) {
+            document.getElementById('booking-step-1').classList.add('hidden');
+            document.getElementById('booking-step-2').classList.add('hidden');
+            document.getElementById('booking-step-3').classList.add('hidden');
+            
+            if (step === 2) {
+                document.getElementById('booking-step-2').classList.remove('hidden');
+            } else if (step === 3) {
+                document.getElementById('booking-step-3').classList.remove('hidden');
+                loadAvailableSlots();
+            }
+        }
+
+        function loadAvailableSlots() {
+            const today = new Date().toDateString();
+            const savedSlots = localStorage.getItem('amish_slots_' + today);
+            const container = document.getElementById('slots-container');
+            const noSlotsMsg = document.getElementById('no-slots');
+            
+            container.innerHTML = '';
+            
+            if (!savedSlots) {
+                container.classList.add('hidden');
+                noSlotsMsg.classList.remove('hidden');
+                return;
+            }
+            
+            const slots = JSON.parse(savedSlots);
+            const availableSlots = slots.filter(s => !s.booked);
+            
+            if (availableSlots.length === 0) {
+                container.classList.add('hidden');
+                noSlotsMsg.classList.remove('hidden');
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            noSlotsMsg.classList.add('hidden');
+            
+            availableSlots.forEach(slot => {
+                const div = document.createElement('div');
+                div.className = 'glass-card p-3 rounded-lg text-center border-2 border-white/10 slot-available transition hover:scale-105';
+                div.textContent = slot.time;
+                div.onclick = () => selectTimeSlot(slot.time, div);
+                container.appendChild(div);
+            });
+        }
+
+        function selectTimeSlot(time, element) {
+            selectedSlot = time;
+            
+            document.querySelectorAll('#slots-container > div').forEach(el => {
+                el.classList.remove('slot-selected');
+            });
+            
+            element.classList.add('slot-selected');
+            document.getElementById('btn-final-submit').classList.remove('hidden');
+        }
+
+        function submitBooking() {
+            if (!selectedSlot || !currentPlan) return;
+            
+            const booking = {
+                id: 'BK' + Date.now(),
+                name: document.getElementById('inp-name').value,
+                email: document.getElementById('inp-email').value,
+                phone: document.getElementById('inp-phone').value,
+                txn: document.getElementById('inp-txn').value,
+                plan: currentPlan,
+                time: selectedSlot,
+                date: new Date().toDateString(),
+                status: 'pending',
+                timestamp: new Date().toISOString()
+            };
+            
+            // Save booking
+            let bookings = JSON.parse(localStorage.getItem('amish_bookings') || '[]');
+            bookings.push(booking);
+            localStorage.setItem('amish_bookings', JSON.stringify(bookings));
+            
+            // Mark slot as booked
+            const today = new Date().toDateString();
+            let slots = JSON.parse(localStorage.getItem('amish_slots_' + today) || '[]');
+            slots = slots.map(s => s.time === selectedSlot ? {...s, booked: true} : s);
+            localStorage.setItem('amish_slots_' + today, JSON.stringify(slots));
+            
+            // Download receipt
+            downloadJSON(booking, 'booking_' + booking.id + '.json');
+            
+            // Show success
+            document.getElementById('booking-step-3').classList.add('hidden');
+            document.getElementById('booking-success').classList.remove('hidden');
+            document.getElementById('success-plan').textContent = '€' + currentPlan;
+            document.getElementById('success-slot').textContent = selectedSlot;
+            
+            showToast('Booking submitted!');
+        }
+
+        // ADMIN PANEL FUNCTIONS
+        function initAdminPanel() {
+            const grid = document.getElementById('admin-slot-grid');
+            grid.innerHTML = '';
+            
+            ALL_TIME_SLOTS.forEach(time => {
+                const div = document.createElement('div');
+                div.className = 'admin-slot-option glass-card p-3 rounded-lg text-center cursor-pointer border-2 border-white/10 hover:border-indigo-500 transition';
+                div.textContent = time;
+                div.dataset.time = time;
+                div.onclick = () => {
+                    div.classList.toggle('bg-indigo-600');
+                    div.classList.toggle('border-indigo-500');
+                };
+                grid.appendChild(div);
+            });
+            
+            loadAdminBookings();
+        }
+
+        function adminSelectAll() {
+            document.querySelectorAll('.admin-slot-option').forEach(el => {
+                el.classList.add('bg-indigo-600', 'border-indigo-500');
+            });
+        }
+
+        function adminClearAll() {
+            document.querySelectorAll('.admin-slot-option').forEach(el => {
+                el.classList.remove('bg-indigo-600', 'border-indigo-500');
+            });
+        }
+
+        function saveAdminSlots() {
+            const selected = [];
+            document.querySelectorAll('.admin-slot-option').forEach(el => {
+                if (el.classList.contains('bg-indigo-600')) {
+                    selected.push({ time: el.dataset.time, booked: false });
+                }
+            });
+            
+            const today = new Date().toDateString();
+            localStorage.setItem('amish_slots_' + today, JSON.stringify(selected));
+            showToast('Slots saved for ' + today);
+            loadAdminBookings();
+        }
+
+        function loadAdminBookings() {
+            const today = new Date().toDateString();
+            const bookings = JSON.parse(localStorage.getItem('amish_bookings') || '[]');
+            const todayBookings = bookings.filter(b => b.date === today);
+            const container = document.getElementById('admin-bookings-list');
+            
+            if (todayBookings.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center py-4">No bookings today</p>';
+                return;
+            }
+            
+            container.innerHTML = todayBookings.map(b => `
+                <div class="glass-card p-4 rounded-lg flex justify-between items-center ${b.status === 'confirmed' ? 'border-l-4 border-green-500' : 'border-l-4 border-yellow-500'}">
+                    <div>
+                        <div class="font-bold">${b.name}</div>
+                        <div class="text-sm text-gray-400">${b.time} | €${b.plan} | ${b.phone}</div>
+                        <div class="text-xs text-gray-500">Txn: ${b.txn}</div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs ${b.status === 'confirmed' ? 'text-green-400' : 'text-yellow-400'}">${b.status}</span>
+                        ${b.status === 'pending' ? `<button onclick="confirmBooking('${b.id}')" class="mt-2 block px-3 py-1 bg-green-600 rounded text-xs">Confirm</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function confirmBooking(id) {
+            let bookings = JSON.parse(localStorage.getItem('amish_bookings') || '[]');
+            bookings = bookings.map(b => b.id === id ? {...b, status: 'confirmed'} : b);
+            localStorage.setItem('amish_bookings', JSON.stringify(bookings));
+            loadAdminBookings();
+            showToast('Booking confirmed!');
+        }
+
+        // REVIEWS
+        function openReviewModal() {
+            document.getElementById('review-modal').classList.remove('hidden');
+            document.getElementById('review-modal').classList.add('flex');
+        }
+
+        function closeReviewModal() {
+            document.getElementById('review-modal').classList.add('hidden');
+            document.getElementById('review-modal').classList.remove('flex');
+        }
+
+        function submitReview() {
+            const review = {
+                name: document.getElementById('rev-name').value,
+                text: document.getElementById('rev-text').value,
+                date: new Date().toLocaleDateString()
+            };
+            let reviews = JSON.parse(localStorage.getItem('amish_reviews') || '[]');
+            reviews.unshift(review);
+            localStorage.setItem('amish_reviews', JSON.stringify(reviews));
+            closeReviewModal();
+            loadReviews();
+            showToast('Review submitted!');
+        }
+
+        function loadReviews() {
+            const reviews = JSON.parse(localStorage.getItem('amish_reviews') || '[]');
+            const container = document.getElementById('reviews-list');
+            
+            if (reviews.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center">No reviews yet</p>';
+                return;
+            }
+            
+            container.innerHTML = reviews.map(r => `
+                <div class="glass-card p-6 rounded-xl">
+                    <div class="flex justify-between mb-2">
+                        <span class="font-bold">${r.name}</span>
+                        <span class="text-yellow-400 text-sm">★★★★★</span>
+                    </div>
+                    <p class="text-gray-400 text-sm">${r.text}</p>
+                    <p class="text-xs text-gray-600 mt-2">${r.date}</p>
+                </div>
+            `).join('');
+        }
+
+        // UTILITIES
+        function downloadJSON(data, filename) {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+        }
+
+        function exportAllData() {
+            const data = {
+                bookings: JSON.parse(localStorage.getItem('amish_bookings') || '[]'),
+                reviews: JSON.parse(localStorage.getItem('amish_reviews') || '[]'),
+                exportDate: new Date().toISOString()
+            };
+            downloadJSON(data, 'amish_data_' + new Date().toISOString().split('T')[0] + '.json');
+            showToast('Data exported!');
+        }
+
+        function clearAllData() {
+            if (!confirm('Delete ALL data? This cannot be undone!')) return;
+            localStorage.removeItem('amish_bookings');
+            localStorage.removeItem('amish_reviews');
+            localStorage.removeItem('amish_slots_' + new Date().toDateString());
+            loadAdminBookings();
+            showToast('All data cleared');
+        }
+    </script>
+</body>
+</html>
